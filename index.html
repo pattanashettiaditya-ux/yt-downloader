@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>YT Downloader</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --red: #ff2d2d;
+    --dark: #0d0d0d;
+    --card: #161616;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --muted: #777;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .noise {
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 580px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    letter-spacing: 2px;
+    line-height: 1;
+    margin-bottom: 0.2rem;
+  }
+
+  .logo span { color: var(--red); }
+
+  .tagline {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 2.5rem;
+    letter-spacing: 0.5px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.2rem;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: #1f1f1f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border 0.2s;
+  }
+
+  input[type="text"]:focus { border-color: var(--red); }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  .btn-fetch {
+    background: var(--red);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.75rem 1.3rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  .btn-fetch:hover { opacity: 0.85; }
+  .btn-fetch:active { transform: scale(0.97); }
+
+  /* Preview */
+  #preview {
+    display: none;
+    margin-bottom: 1.5rem;
+    background: #1a1a1a;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  #preview img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .preview-info {
+    padding: 0.9rem 1rem;
+  }
+
+  .preview-title {
+    font-weight: 500;
+    font-size: 0.95rem;
+    margin-bottom: 0.3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .preview-meta {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  /* Quality */
+  .quality-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .quality-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .q-btn {
+    flex: 1;
+    background: #1f1f1f;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.55rem 0;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .q-btn:hover { border-color: var(--red); color: var(--text); }
+  .q-btn.active { background: var(--red); border-color: var(--red); color: white; }
+
+  .btn-download {
+    width: 100%;
+    background: var(--red);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.9rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    display: none;
+  }
+
+  .btn-download:hover { opacity: 0.85; }
+  .btn-download:active { transform: scale(0.98); }
+
+  /* Status */
+  #status {
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    text-align: center;
+    min-height: 1.2rem;
+    transition: color 0.2s;
+  }
+
+  .status-loading { color: var(--muted); }
+  .status-error { color: #ff6b6b; }
+  .status-success { color: #4cff91; }
+
+  /* Spinner */
+  .spinner {
+    display: inline-block;
+    width: 12px; height: 12px;
+    border: 2px solid var(--border);
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .footer {
+    margin-top: 2rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<div class="container">
+  <div class="logo">YT<span>DOWN</span></div>
+  <div class="tagline">Personal YouTube Downloader — runs on your machine</div>
+
+  <div class="card">
+    <div class="input-row">
+      <input type="text" id="urlInput" placeholder="Paste YouTube URL here..." />
+      <button class="btn-fetch" onclick="fetchInfo()">Fetch</button>
+    </div>
+
+    <div id="preview">
+      <img id="thumb" src="" alt="thumbnail"/>
+      <div class="preview-info">
+        <div class="preview-title" id="vtitle"></div>
+        <div class="preview-meta" id="vmeta"></div>
+      </div>
+    </div>
+
+    <div id="qualitySection" style="display:none">
+      <div class="quality-label">Select Quality</div>
+      <div class="quality-row">
+        <div class="q-btn active" onclick="setQuality('best', this)">Best</div>
+        <div class="q-btn" onclick="setQuality('1080', this)">1080p</div>
+        <div class="q-btn" onclick="setQuality('720', this)">720p</div>
+        <div class="q-btn" onclick="setQuality('480', this)">480p</div>
+      </div>
+      <button class="btn-download" id="dlBtn" onclick="startDownload()">⬇ DOWNLOAD</button>
+    </div>
+
+    <!-- Progress Bar -->
+    <div id="progressWrap" style="display:none; margin-top: 1.2rem;">
+      <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted); margin-bottom:0.4rem;">
+        <span>Progress</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div style="background:#1f1f1f; border-radius:999px; height:6px; overflow:hidden; border:1px solid var(--border);">
+        <div id="progressBar" style="height:100%; width:0%; background:var(--red); border-radius:999px; transition:width 0.3s ease;"></div>
+      </div>
+    </div>
+
+    <div id="status"></div>
+  </div>
+
+  <div class="footer">For personal use only &nbsp;·&nbsp; Powered by yt-dlp + FFmpeg</div>
+</div>
+
+<script>
+  let selectedQuality = 'best';
+
+  function setQuality(q, el) {
+    selectedQuality = q;
+    document.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function setStatus(msg, type = '') {
+    const s = document.getElementById('status');
+    s.innerHTML = msg;
+    s.className = type ? `status-${type}` : '';
+  }
+
+  async function fetchInfo() {
+    const url = document.getElementById('urlInput').value.trim();
+    if (!url) return setStatus('Please paste a YouTube URL.', 'error');
+
+    setStatus('<span class="spinner"></span> Fetching video info...', 'loading');
+    document.getElementById('preview').style.display = 'none';
+    document.getElementById('qualitySection').style.display = 'none';
+    document.getElementById('dlBtn').style.display = 'none';
+
+    try {
+      const res = await fetch('/info', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+      const data = await res.json();
+      if (!res.ok) return setStatus(data.error, 'error');
+
+      document.getElementById('thumb').src = data.thumbnail;
+      document.getElementById('vtitle').textContent = data.title;
+      document.getElementById('vmeta').textContent = `${data.channel} · ${data.duration}`;
+
+      document.getElementById('preview').style.display = 'block';
+      document.getElementById('qualitySection').style.display = 'block';
+      document.getElementById('dlBtn').style.display = 'block';
+      setStatus('');
+    } catch {
+      setStatus('Server error. Is the backend running?', 'error');
+    }
+  }
+
+  async function startDownload() {
+    const url = document.getElementById('urlInput').value.trim();
+    document.getElementById('dlBtn').disabled = true;
+
+    // Step 1: Ask user where to save the file (Save As dialog)
+    let fileHandle;
+    try {
+      fileHandle = await window.showSaveFilePicker({
+        suggestedName: 'video.mp4',
+        types: [{ description: 'MP4 Video', accept: { 'video/mp4': ['.mp4'] } }]
+      });
+    } catch {
+      // User cancelled the Save As dialog
+      setStatus('', '');
+      document.getElementById('dlBtn').disabled = false;
+      return;
+    }
+
+    setStatus('<span class="spinner"></span> Downloading from YouTube...', 'loading');
+    document.getElementById('progressWrap').style.display = 'block';
+    setProgress(0);
+
+    try {
+      const res = await fetch(`/download?url=${encodeURIComponent(url)}&quality=${selectedQuality}`);
+
+      if (!res.ok) {
+        const data = await res.json();
+        setStatus('❌ ' + data.error, 'error');
+        document.getElementById('progressWrap').style.display = 'none';
+        document.getElementById('dlBtn').disabled = false;
+        return;
+      }
+
+      const contentLength = res.headers.get('Content-Length');
+      const total = contentLength ? parseInt(contentLength) : 0;
+      let loaded = 0;
+
+      const reader = res.body.getReader();
+      const writable = await fileHandle.createWritable();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        await writable.write(value);
+        loaded += value.length;
+        if (total > 0) {
+          const pct = Math.round((loaded / total) * 100);
+          setProgress(pct);
+          setStatus(`<span class="spinner"></span> Downloading... ${pct}% (${(loaded/1024/1024).toFixed(1)} MB)`, 'loading');
+        } else {
+          setStatus(`<span class="spinner"></span> Downloading... ${(loaded/1024/1024).toFixed(1)} MB`, 'loading');
+        }
+      }
+
+      await writable.close();
+      setProgress(100);
+      setStatus('✅ Download complete!', 'success');
+      setTimeout(() => {
+        document.getElementById('progressWrap').style.display = 'none';
+        setProgress(0);
+      }, 3000);
+
+    } catch (e) {
+      setStatus('❌ Download failed. Check server terminal.', 'error');
+      document.getElementById('progressWrap').style.display = 'none';
+    }
+
+    document.getElementById('dlBtn').disabled = false;
+  }
+
+  function setProgress(pct) {
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressPct').textContent = pct + '%';
+  }
+
+  document.getElementById('urlInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') fetchInfo();
+  });
+</script>
+</body>
+</html>
